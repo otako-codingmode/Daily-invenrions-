@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>/give 批量转换器（独立网页）</title>
+  <style>
+    :root { --bg:#f7f7f8; --card:#ffffff; --muted:#6b7280; --border:#e5e7eb; --primary:#111827; }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);font:14px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";color:#111}
+    .wrap{max-width:1100px;margin:24px auto;padding:0 16px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.04)}
+    .card-hd{padding:16px 20px;border-bottom:1px solid var(--border)}
+    h1{font-size:20px;margin:0}
+    .sub{color:var(--muted);font-size:12px;margin-top:4px}
+    .grid{display:grid;gap:16px;padding:16px}
+    @media(min-width:900px){.grid{grid-template-columns:1fr 1fr}}
+    label{font-weight:600;font-size:13px}
+    textarea{width:100%;min-height:280px;border:1px solid var(--border);border-radius:12px;padding:10px;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;resize:vertical}
+    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .btn{appearance:none;border:1px solid var(--border);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
+    .btn.primary{background:#111827;color:#fff;border-color:#111827}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .pill{display:inline-block;background:#f3f4f6;border:1px solid var(--border);padding:2px 8px;border-radius:999px;font-size:12px;color:#374151}
+    .hint{color:var(--muted);font-size:12px}
+    input[type="text"], input[type="number"]{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+    .foot{border-top:1px solid var(--border);padding:12px 16px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;color:var(--muted)}
+    .stats{font-size:12px}
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;background:#111827;color:#fff;border-radius:6px;padding:2px 6px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="card-hd">
+        <h1>/give 批量转换器（独立网页）</h1>
+        <div class="sub">规则：行首加 <span class="kbd">/give</span>；第1和第2个数字之间插入 <span class="kbd">lv15</span>；第2个数字前加 <span class="kbd">s</span>；末尾追加 <span class="kbd">x1</span>。其余内容原样保留。</div>
+      </div>
+
+      <div class="grid">
+        <section>
+          <div class="row" style="gap:12px;margin-bottom:8px">
+            <label>原始多行数据</label>
+            <span class="pill">示例：61241 1 4:6 8:1 9:1 7:1</span>
+          </div>
+          <textarea id="input" placeholder="在此粘贴你的原始数据，每行一条，例如：
+61241 1 4:6 8:1 9:1 7:1
+61242 1 4:6 8:1 9:1 1:1"></textarea>
+          <div class="row" style="margin-top:8px">
+            <input id="file" type="file" accept=".txt" />
+            <button class="btn" id="clean">清理空行</button>
+            <button class="btn" id="clear">清空</button>
+          </div>
+          <div class="hint" id="hintIn">小提示：支持粘贴、导入 .txt 文件；每行至少包含两个以空格分隔的字段（ID 与编号）。</div>
+        </section>
+
+        <section>
+          <div class="row" style="gap:12px;align-items:flex-end;margin-bottom:6px">
+            <label>转换结果</label>
+            <span class="pill">格式：/give {ID} lv{LV} s{编号} ... x{X}</span>
+          </div>
+          <textarea id="output" placeholder="这里会自动显示转换结果" readonly></textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="btn primary" id="copy">复制结果</button>
+            <button class="btn" id="download">下载txt</button>
+            <button class="btn" id="sample">填充示例</button>
+          </div>
+          <div class="hint">右侧提供自定义项，若不需要可保持默认。</div>
+        </section>
+      </div>
+
+      <div class="grid" style="border-top:1px solid var(--border)">
+        <section>
+          <label style="display:block;margin-bottom:6px">自定义参数（可选）</label>
+          <div class="row">
+            <div>
+              <div class="hint">LV 数值（默认 15）</div>
+              <input id="lv" type="number" min="0" step="1" value="15" style="width:120px" />
+            </div>
+            <div>
+              <div class="hint">末尾 x 倍数（默认 1）</div>
+              <input id="xmul" type="number" min="1" step="1" value="1" style="width:120px" />
+            </div>
+            <div>
+              <div class="hint">固定前缀</div>
+              <input id="prefix" type="text" value="/give" style="width:160px" />
+            </div>
+          </div>
+          <div class="hint" style="margin-top:8px">例如设置 LV=20、x=3，会输出 <span class="kbd">/give 61241 lv20 s1 ... x3</span></div>
+        </section>
+        <section>
+          <label style="display:block;margin-bottom:6px">格式校验提示</label>
+          <ul class="hint" style="margin:0 0 8px 18px">
+            <li>每行最少两个字段：<span class="kbd">ID</span> 和 <span class="kbd">编号</span>（如 <span class="kbd">61241 1</span>）。</li>
+            <li>其余字段（如 <span class="kbd">4:6 8:1 ...</span>）会原样拼到末尾。</li>
+            <li>自动忽略空行与纯空白字符行。</li>
+          </ul>
+          <div id="stats" class="stats">统计：共 0 行 · 成功 0 · 无效 0</div>
+        </section>
+      </div>
+
+      <div class="foot">
+        <div>离线本地运行 · 数据不上传网络 · 复制快捷键 <span class="kbd">Ctrl/⌘ + C</span></div>
+        <div>© /give 转换器 · 纯前端静态页面</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const input = $("input");
+    const output = $("output");
+    const file = $("file");
+    const clean = $("clean");
+    const clearBtn = $("clear");
+    const copy = $("copy");
+    const downloadBtn = $("download");
+    const sample = $("sample");
+    const statsEl = $("stats");
+    const lvEl = $("lv");
+    const xmulEl = $("xmul");
+    const prefixEl = $("prefix");
+
+    function convertLine(line, lv, xmul, prefix){
+      const parts = line.trim().split(/\s+/).filter(Boolean);
+      if (parts.length < 2) return null;
+      const [first, second, ...rest] = parts;
+      const tail = rest.join(" ");
+      return `${prefix} ${first} lv${lv} s${second} ${tail}${tail?" ":""}x${xmul}`;
+    }
+
+    function update(){
+      const raw = input.value || "";
+      const lv = parseInt(lvEl.value || 15, 10);
+      const xmul = parseInt(xmulEl.value || 1, 10);
+      const prefix = (prefixEl.value || "/give").trim() || "/give";
+
+      const lines = raw.split(/\r?\n/).map(s=>s.trim());
+      const validLines = [];
+      const converted = [];
+      for(const l of lines){
+        if(!l) continue;
+        const c = convertLine(l, lv, xmul, prefix);
+        if(c){ converted.push(c); validLines.push(l); }
+      }
+      output.value = converted.join("\n");
+      const total = lines.filter(l=>l.length>0).length;
+      const ok = converted.length;
+      const invalid = Math.max(total - ok, 0);
+      statsEl.textContent = `统计：共 ${total} 行 · 成功 ${ok} · 无效 ${invalid}`;
+    }
+
+    // 事件绑定
+    input.addEventListener("input", update);
+    lvEl.addEventListener("input", update);
+    xmulEl.addEventListener("input", update);
+    prefixEl.addEventListener("input", update);
+
+    clean.addEventListener("click", ()=>{
+      const lines = (input.value||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      input.value = lines.join("\n");
+      update();
+    });
+
+    clearBtn.addEventListener("click", ()=>{ input.value = ""; update(); });
+
+    file.addEventListener("change", (e)=>{
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      const reader = new FileReader();
+      reader.onload = ev => { input.value = String(ev.target?.result || ""); update(); };
+      reader.readAsText(f);
+      e.target.value = ""; // 允许重复选择同一文件
+    });
+
+    copy.addEventListener("click", async()=>{
+      try{ await navigator.clipboard.writeText(output.value || ""); alert("已复制到剪贴板 ✅"); }
+      catch{ alert("复制失败，请手动复制。"); }
+    });
+
+    downloadBtn.addEventListener("click", ()=>{
+      const blob = new Blob([output.value||""], {type:"text/plain;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "converted.txt"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    sample.addEventListener("click", ()=>{
+      input.value = [
+        "61241 1 4:6 8:1 9:1 7:1",
+        "61242 1 4:6 8:1 9:1 1:1",
+        "61243 1 7:1 8:1 9:6 1:1",
+        "61244 1 11:1 8:6 9:1 1:1",
+        "63195 1 11:1 8:6 9:1 1:1",
+        "63196 2 4:6 8:1 9:1 1:1",
+      ].join("\n");
+      update();
+    });
+
+    // 初始渲染
+    update();
+  </script>
+</body>
+</html>
